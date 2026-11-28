@@ -34,6 +34,7 @@ class MainActivity : FlutterActivity(), FlutterEngineProvider {
             if (call.method == "updateTile") {
                 val isPlaying = call.argument<Boolean>("isPlaying") ?: false
                 val stationName = call.argument<String>("stationName") ?: "RadyjkoON"
+                val songTitle = call.argument<String>("songTitle")
                 
                 val intent = Intent(this, RadioTileService::class.java).apply {
                     action = "UPDATE_TILE"
@@ -41,6 +42,13 @@ class MainActivity : FlutterActivity(), FlutterEngineProvider {
                     putExtra("stationName", stationName)
                 }
                 startService(intent)
+
+                // Aktualizacja widgetu na pulpicie
+                WidgetClockWeatherRadioProvider.updateRadioState(this, isPlaying, stationName, songTitle)
+                result.success(null)
+            } else if (call.method == "updateWeather") {
+                WidgetClockWeatherProvider.updateAll(this)
+                WidgetClockWeatherRadioProvider.updateAll(this)
                 result.success(null)
             } else {
                 result.notImplemented()
@@ -50,10 +58,14 @@ class MainActivity : FlutterActivity(), FlutterEngineProvider {
 
     override fun onResume() {
         super.onResume()
+        val filter = IntentFilter().apply {
+            addAction("com.radyjkoon.TILE_CLICKED")
+            addAction("com.radyjkoon.WIDGET_PLAY_PAUSE")
+        }
         if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.TIRAMISU) {
-            registerReceiver(tileReceiver, IntentFilter("com.radyjkoon.TILE_CLICKED"), Context.RECEIVER_NOT_EXPORTED)
+            registerReceiver(tileReceiver, filter, Context.RECEIVER_NOT_EXPORTED)
         } else {
-            registerReceiver(tileReceiver, IntentFilter("com.radyjkoon.TILE_CLICKED"))
+            registerReceiver(tileReceiver, filter)
         }
     }
 

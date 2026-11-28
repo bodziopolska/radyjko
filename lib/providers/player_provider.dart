@@ -63,6 +63,7 @@ class PlayerProvider extends ChangeNotifier {
         artUri: customLogo ?? station.bestFavicon,
       );
     }
+    _updateTile();
     notifyListeners();
   }
 
@@ -182,6 +183,7 @@ class PlayerProvider extends ChangeNotifier {
           artist: station?.name,
           artUri: stationLogo,
         );
+        _updateTile();
         notifyListeners();
 
         if (!(_isItunesDisabledCheck?.call(stationId) ?? false)) {
@@ -295,6 +297,7 @@ class PlayerProvider extends ChangeNotifier {
           artist: recognized.artist.isNotEmpty ? recognized.artist : station.name,
           artUri: _currentArtwork ?? stationLogo,
         );
+        _updateTile();
         notifyListeners();
 
         // Start 3.5 minute auto-clear timer
@@ -374,15 +377,16 @@ class PlayerProvider extends ChangeNotifier {
   bool isCurrentStation(String stationUuid) =>
       _currentStation?.stationUuid == stationUuid;
 
-  /// Update the Quick Settings tile with current station info.
+  /// Update the Quick Settings tile and Home Screen Widgets with current station info.
   void _updateTile() {
     try {
       _tileChannel.invokeMethod('updateTile', {
         'isPlaying': _isPlaying,
         'stationName': _currentStation?.name ?? '',
+        'songTitle': _currentSong ?? '',
       });
     } catch (_) {
-      // Tile may not be available — ignore.
+      // Tile or widget may not be available — ignore.
     }
   }
 

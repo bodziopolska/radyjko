@@ -66,6 +66,32 @@
                 <action android:name="android.service.quicksettings.action.QS_TILE" />
             </intent-filter>
         </service>
+        <!-- Widget 1: Zegar i Pogoda -->
+        <receiver
+            android:name=".WidgetClockWeatherProvider"
+            android:exported="true"
+            android:label="@string/widget_clock_weather_name">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_clock_weather_info" />
+        </receiver>
+
+        <!-- Widget 2: Zegar, Pogoda i Radio -->
+        <receiver
+            android:name=".WidgetClockWeatherRadioProvider"
+            android:exported="true"
+            android:label="@string/widget_clock_weather_radio_name">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+                <action android:name="com.radyjkoon.WIDGET_PLAY_PAUSE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_clock_weather_radio_info" />
+        </receiver>
     </application>
     <!-- Required to query activities that can process text, see:
          https://developer.android.com/training/package-visibility and

@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="widget_clock_weather_name">Radyjko: Zegar i Pogoda</string>
+    <string name="widget_clock_weather_desc">Duży czytelny zegar, data oraz aktualna temperatura i stan pogody.</string>
+    <string name="widget_clock_weather_radio_name">Radyjko: Zegar, Pogoda i Radio</string>
+    <string name="widget_clock_weather_radio_desc">Zegar, pogoda oraz szybkie sterowanie radiem i stacją na żywo.</string>
+</resources>

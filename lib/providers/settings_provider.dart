@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import '../services/weather_service.dart';
 
 class SettingsProvider extends ChangeNotifier {
   Locale _locale = const Locale('pl');
@@ -14,6 +15,15 @@ class SettingsProvider extends ChangeNotifier {
   String? _rapidApiKey;
   String? get rapidApiKey => _rapidApiKey;
 
+  String _weatherCity = 'Warszawa';
+  String get weatherCity => _weatherCity;
+
+  double _weatherLat = 52.2297;
+  double get weatherLat => _weatherLat;
+
+  double _weatherLon = 21.0122;
+  double get weatherLon => _weatherLon;
+
   Future<void> init() async {
     final prefs = await SharedPreferences.getInstance();
     final langCode = prefs.getString('locale') ?? 'pl';
@@ -25,7 +35,30 @@ class SettingsProvider extends ChangeNotifier {
     _defaultCountry = prefs.getString('defaultCountry') ?? '';
     _rapidApiKey = prefs.getString('rapidApiKey');
 
+    _weatherCity = prefs.getString('weather_city') ?? 'Warszawa';
+    _weatherLat = prefs.getDouble('weather_lat') ?? 52.2297;
+    _weatherLon = prefs.getDouble('weather_lon') ?? 21.0122;
+
     notifyListeners();
+
+    // Odśwież pogodę dla widgetów w tle przy starcie
+    WeatherService.updateWidgetWeather(
+      cityName: _weatherCity,
+      lat: _weatherLat,
+      lon: _weatherLon,
+    );
+  }
+
+  Future<void> setWeatherCity(String city, double lat, double lon) async {
+    _weatherCity = city;
+    _weatherLat = lat;
+    _weatherLon = lon;
+    notifyListeners();
+    await WeatherService.updateWidgetWeather(
+      cityName: city,
+      lat: lat,
+      lon: lon,
+    );
   }
 
   Future<void> setRapidApiKey(String? key) async {

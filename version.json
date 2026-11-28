@@ -1,6 +1,6 @@
 {
-  "version": "1.0.6 Beta",
-  "build": 7,
-  "apk_url": "https://github.com/bodziopolska/radyjko/releases/download/v1.0.6-beta/radyjko-app.apk",
-  "changelog": "- Aktualizacja tytułu i wykonawcy w powiadomieniu systemowym po rozpoznaniu piosenki\n- Widoczny licznik czasu wygasania rozpoznanego utworu z odliczaniem na żywo (3:30)\n- Przycisk szybkiego wyczyszczenia (✕) rozpoznanego utworu\n- Blokada nadpisywania powiadomienia przez stacje nadające fałszywe metadane strumienia"
+  "version": "1.0.7 Beta",
+  "build": 8,
+  "apk_url": "https://github.com/bodziopolska/radyjko/releases/download/v1.0.7-beta/radyjko-app.apk",
+  "changelog": "- Nowe widgety na pulpit telefonu: Zegar i Pogoda oraz Zegar, Pogoda i Radio\n- Duży, czytelny zegar (TextClock) z zerowym zużyciem baterii\n- Aktualna temperatura, stan pogody i wybór miejscowości w Ustawieniach\n- Bezpośrednie sterowanie radiem (Play/Pause) z poziomu pulpitu"
 }
