@@ -161,26 +161,56 @@ object WeatherHelper {
     }
 
     fun getClockIntent(context: Context): PendingIntent {
-        val clockIntent = Intent(AlarmClock.ACTION_SHOW_ALARMS).apply {
+        val pm = context.packageManager
+
+        val showAlarmsIntent = Intent(AlarmClock.ACTION_SHOW_ALARMS)
+        val resolved = showAlarmsIntent.resolveActivity(pm)
+        if (resolved != null && resolved.packageName != "android") {
+            val resolvedLaunch = pm.getLaunchIntentForPackage(resolved.packageName)
+            if (resolvedLaunch != null) {
+                resolvedLaunch.flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_RESET_TASK_IF_NEEDED
+                return PendingIntent.getActivity(
+                    context, 101, resolvedLaunch,
+                    PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+                )
+            }
+        }
+
+        val knownClockPackages = listOf(
+            "com.android.deskclock",
+            "com.google.android.deskclock",
+            "com.sec.android.app.clockpackage",
+            "com.oneplus.deskclock",
+            "com.coloros.alarmclock",
+            "com.oplus.alarmclock",
+            "com.huawei.deskclock",
+            "com.asus.deskclock",
+            "com.miui.clock"
+        )
+        for (pkg in knownClockPackages) {
+            val launch = pm.getLaunchIntentForPackage(pkg)
+            if (launch != null) {
+                launch.flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_RESET_TASK_IF_NEEDED
+                return PendingIntent.getActivity(
+                    context, 101, launch,
+                    PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+                )
+            }
+        }
+
+        val appClockIntent = Intent.makeMainSelectorActivity(Intent.ACTION_MAIN, "android.intent.category.APP_CLOCK").apply {
             flags = Intent.FLAG_ACTIVITY_NEW_TASK
         }
-        if (clockIntent.resolveActivity(context.packageManager) != null) {
+        if (appClockIntent.resolveActivity(pm) != null) {
             return PendingIntent.getActivity(
-                context, 101, clockIntent,
+                context, 101, appClockIntent,
                 PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
             )
         }
-        val setAlarmIntent = Intent(AlarmClock.ACTION_SET_ALARM).apply {
-            flags = Intent.FLAG_ACTIVITY_NEW_TASK
-        }
-        if (setAlarmIntent.resolveActivity(context.packageManager) != null) {
-            return PendingIntent.getActivity(
-                context, 101, setAlarmIntent,
-                PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
-            )
-        }
+
+        showAlarmsIntent.flags = Intent.FLAG_ACTIVITY_NEW_TASK
         return PendingIntent.getActivity(
-            context, 101, clockIntent,
+            context, 101, showAlarmsIntent,
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
     }

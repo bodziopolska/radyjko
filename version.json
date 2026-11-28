@@ -1,6 +1,6 @@
 {
-  "version": "1.0.8 Beta",
-  "build": 9,
-  "apk_url": "https://github.com/bodziopolska/radyjko/releases/download/v1.0.8-beta/radyjko-app.apk",
-  "changelog": "- Naprawa wyświetlania pogody i temperatury w widgetach na pulpit\n- Błyskawiczna synchronizacja pogody z aplikacją i bezpieczna pamięć podręczna\n- Kliknięcie w zegar otwiera budzik/zegar systemowy, a w pogodę pełną prognozę"
+  "version": "1.0.9 Beta",
+  "build": 10,
+  "apk_url": "https://github.com/bodziopolska/radyjko/releases/download/v1.0.9-beta/radyjko-app.apk",
+  "changelog": "- Naprawa otwierania aplikacji Zegara z widgetu na telefonach Xiaomi (MIUI / HyperOS) i innych producentów\n- Nowy, nowoczesny wygląd widgetów: usunięte tło i obramowanie (pełna przezroczystość na tapecie)\n- Odświeżony, stylowy dwukolorowy zegar z wyraźnym cieniem pod tekstem"
 }

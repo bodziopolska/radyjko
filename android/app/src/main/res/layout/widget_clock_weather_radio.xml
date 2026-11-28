@@ -3,14 +3,14 @@
     android:id="@+id/widget_radio_root"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="@drawable/widget_background"
+    android:background="@android:color/transparent"
     android:orientation="vertical"
-    android:paddingStart="18dp"
-    android:paddingEnd="18dp"
-    android:paddingTop="12dp"
-    android:paddingBottom="12dp">
+    android:paddingStart="12dp"
+    android:paddingEnd="12dp"
+    android:paddingTop="8dp"
+    android:paddingBottom="8dp">
 
-    <!-- Góra: Zegar i Pogoda -->
+    <!-- Góra: Stylowy Zegar i Pogoda -->
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
@@ -27,30 +27,88 @@
             android:clickable="true"
             android:focusable="true">
 
-            <TextClock
-                android:id="@+id/widget_clock_time"
+            <LinearLayout
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:format12Hour="HH:mm"
-                android:format24Hour="HH:mm"
-                android:textColor="#FFFFFFFF"
-                android:textSize="36sp"
-                android:textStyle="bold"
-                android:includeFontPadding="false"
-                android:fontFamily="sans-serif-medium" />
+                android:orientation="horizontal"
+                android:gravity="center_vertical">
+
+                <TextClock
+                    android:id="@+id/widget_clock_hours"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:format12Hour="HH"
+                    android:format24Hour="HH"
+                    android:textColor="#FFFFFFFF"
+                    android:textSize="44sp"
+                    android:textStyle="bold"
+                    android:includeFontPadding="false"
+                    android:letterSpacing="-0.03"
+                    android:fontFamily="sans-serif-medium"
+                    android:clickable="false"
+                    android:focusable="false"
+                    android:shadowColor="#B0000000"
+                    android:shadowDx="0"
+                    android:shadowDy="2"
+                    android:shadowRadius="7" />
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text=":"
+                    android:textColor="#4FC3F7"
+                    android:textSize="38sp"
+                    android:textStyle="bold"
+                    android:includeFontPadding="false"
+                    android:paddingStart="2dp"
+                    android:paddingEnd="2dp"
+                    android:paddingBottom="4dp"
+                    android:fontFamily="sans-serif-light"
+                    android:clickable="false"
+                    android:focusable="false"
+                    android:shadowColor="#99000000"
+                    android:shadowDx="0"
+                    android:shadowDy="2"
+                    android:shadowRadius="6" />
+
+                <TextClock
+                    android:id="@+id/widget_clock_minutes"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:format12Hour="mm"
+                    android:format24Hour="mm"
+                    android:textColor="#F2FFFFFF"
+                    android:textSize="44sp"
+                    android:includeFontPadding="false"
+                    android:letterSpacing="-0.03"
+                    android:fontFamily="sans-serif-light"
+                    android:clickable="false"
+                    android:focusable="false"
+                    android:shadowColor="#B0000000"
+                    android:shadowDx="0"
+                    android:shadowDy="2"
+                    android:shadowRadius="7" />
+            </LinearLayout>
 
             <TextClock
                 android:id="@+id/widget_clock_date"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="2dp"
-                android:format12Hour="EEEE, d MMMM"
-                android:format24Hour="EEEE, d MMMM"
-                android:textColor="#D0D0D0"
+                android:format12Hour="EEEE • d MMMM"
+                android:format24Hour="EEEE • d MMMM"
+                android:textColor="#F0FFFFFF"
                 android:textSize="12sp"
                 android:includeFontPadding="false"
                 android:singleLine="true"
-                android:fontFamily="sans-serif" />
+                android:letterSpacing="0.02"
+                android:fontFamily="sans-serif-medium"
+                android:clickable="false"
+                android:focusable="false"
+                android:shadowColor="#B0000000"
+                android:shadowDx="0"
+                android:shadowDy="1"
+                android:shadowRadius="5" />
         </LinearLayout>
 
         <!-- Prawa strona: Pogoda i Temperatura -->
@@ -71,8 +129,8 @@
 
                 <ImageView
                     android:id="@+id/widget_weather_icon"
-                    android:layout_width="30dp"
-                    android:layout_height="30dp"
+                    android:layout_width="34dp"
+                    android:layout_height="34dp"
                     android:src="@drawable/ic_weather_sunny"
                     android:contentDescription="Pogoda" />
 
@@ -82,11 +140,17 @@
                     android:layout_height="wrap_content"
                     android:layout_marginStart="6dp"
                     android:textColor="#FFFFFFFF"
-                    android:textSize="24sp"
+                    android:textSize="28sp"
                     android:textStyle="bold"
                     android:includeFontPadding="false"
                     android:text="--°"
-                    android:fontFamily="sans-serif-medium" />
+                    android:fontFamily="sans-serif-medium"
+                    android:clickable="false"
+                    android:focusable="false"
+                    android:shadowColor="#B0000000"
+                    android:shadowDx="0"
+                    android:shadowDy="2"
+                    android:shadowRadius="6" />
             </LinearLayout>
 
             <TextView
@@ -94,37 +158,42 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="2dp"
-                android:textColor="#E0E0E0"
-                android:textSize="11sp"
+                android:textColor="#FFFFFFFF"
+                android:textSize="12sp"
                 android:singleLine="true"
                 android:text="Pobieranie..."
-                android:fontFamily="sans-serif" />
+                android:fontFamily="sans-serif-medium"
+                android:clickable="false"
+                android:focusable="false"
+                android:shadowColor="#B0000000"
+                android:shadowDx="0"
+                android:shadowDy="1"
+                android:shadowRadius="5" />
 
             <TextView
                 android:id="@+id/widget_weather_desc"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:textColor="#B0B0B0"
+                android:textColor="#E6FFFFFF"
                 android:textSize="10sp"
                 android:singleLine="true"
                 android:text=""
-                android:fontFamily="sans-serif" />
+                android:fontFamily="sans-serif"
+                android:clickable="false"
+                android:focusable="false"
+                android:shadowColor="#B0000000"
+                android:shadowDx="0"
+                android:shadowDy="1"
+                android:shadowRadius="4" />
         </LinearLayout>
     </LinearLayout>
 
-    <!-- Subtelna linia podziału -->
-    <View
-        android:layout_width="match_parent"
-        android:layout_height="1dp"
-        android:layout_marginTop="8dp"
-        android:layout_marginBottom="8dp"
-        android:background="#25FFFFFF" />
-
-    <!-- Dół: Panel sterowania Radiem -->
+    <!-- Dół: Panel sterowania Radiem (bez obramowania) -->
     <LinearLayout
         android:id="@+id/layout_radio_info"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
+        android:layout_marginTop="10dp"
         android:orientation="horizontal"
         android:gravity="center_vertical"
         android:clickable="true"
@@ -157,18 +226,30 @@
                 android:singleLine="true"
                 android:ellipsize="end"
                 android:text="RadyjkoON"
-                android:fontFamily="sans-serif-medium" />
+                android:fontFamily="sans-serif-medium"
+                android:clickable="false"
+                android:focusable="false"
+                android:shadowColor="#B0000000"
+                android:shadowDx="0"
+                android:shadowDy="1"
+                android:shadowRadius="5" />
 
             <TextView
                 android:id="@+id/widget_radio_song"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:textColor="#B0B0B0"
+                android:textColor="#E6FFFFFF"
                 android:textSize="11sp"
                 android:singleLine="true"
                 android:ellipsize="marquee"
                 android:text="Dotknij, aby włączyć radio"
-                android:fontFamily="sans-serif" />
+                android:fontFamily="sans-serif"
+                android:clickable="false"
+                android:focusable="false"
+                android:shadowColor="#B0000000"
+                android:shadowDx="0"
+                android:shadowDy="1"
+                android:shadowRadius="4" />
         </LinearLayout>
 
         <ImageView
