@@ -144,16 +144,58 @@ class WeatherService {
     await prefs.setDouble('weather_lat', lat);
     await prefs.setDouble('weather_lon', lon);
 
+    final cachedTemp = prefs.getInt('cached_temp');
+    final cachedCode = prefs.getInt('cached_code');
+    final cachedIsDay = prefs.getBool('cached_is_day') ?? true;
+    final cachedDesc = cachedCode != null ? mapWeatherCode(cachedCode, cachedIsDay) : null;
+
+    // Najpierw wyślij dane z cache natychmiast (jeśli są), aby widget natychmiast pokazał miasto i ostatnią temp
+    if (cachedTemp != null && cachedCode != null) {
+      try {
+        await _tileChannel.invokeMethod('updateWeather', {
+          'city': cityName,
+          'temp': cachedTemp,
+          'code': cachedCode,
+          'desc': cachedDesc ?? 'Słonecznie',
+          'isDay': cachedIsDay,
+          'lat': lat,
+          'lon': lon,
+        });
+      } catch (_) {}
+    }
+
+    // Następnie pobierz najnowszą pogodę z internetu
     final weather = await fetchWeather(lat, lon);
     if (weather != null) {
       await prefs.setInt('cached_temp', weather.temp);
       await prefs.setInt('cached_code', weather.code);
       await prefs.setBool('cached_is_day', weather.isDay);
       await prefs.setInt('cached_weather_time', DateTime.now().millisecondsSinceEpoch);
-    }
 
-    try {
-      await _tileChannel.invokeMethod('updateWeather');
-    } catch (_) {}
+      try {
+        await _tileChannel.invokeMethod('updateWeather', {
+          'city': cityName,
+          'temp': weather.temp,
+          'code': weather.code,
+          'desc': weather.description,
+          'isDay': weather.isDay,
+          'lat': lat,
+          'lon': lon,
+        });
+      } catch (_) {}
+    } else if (cachedTemp == null) {
+      // Jeśli nie ma cache i sieć nie odpowiedziała, zaktualizuj chociaż nazwę miasta
+      try {
+        await _tileChannel.invokeMethod('updateWeather', {
+          'city': cityName,
+          'temp': 15,
+          'code': 0,
+          'desc': 'Słonecznie',
+          'isDay': true,
+          'lat': lat,
+          'lon': lon,
+        });
+      } catch (_) {}
+    }
   }
 }

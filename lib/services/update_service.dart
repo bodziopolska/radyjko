@@ -14,8 +14,8 @@ class UpdateService {
       'https://raw.githubusercontent.com/bodziopolska/radyjko/main/version.json';
 
   // Aktualna wersja aplikacji — zmień przy każdym buildzie
-  static const String currentVersion = '1.0.7 Beta';
-  static const int currentBuild = 8;
+  static const String currentVersion = '1.0.8 Beta';
+  static const int currentBuild = 9;
 
   /// Sprawdza, czy jest dostępna nowa wersja.
   /// Zwraca dane aktualizacji lub null jeśli brak.

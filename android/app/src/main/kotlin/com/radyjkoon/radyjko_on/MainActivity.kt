@@ -47,6 +47,15 @@ class MainActivity : FlutterActivity(), FlutterEngineProvider {
                 WidgetClockWeatherRadioProvider.updateRadioState(this, isPlaying, stationName, songTitle)
                 result.success(null)
             } else if (call.method == "updateWeather") {
+                val city = call.argument<String>("city") ?: "Warszawa"
+                val temp = (call.argument<Number>("temp"))?.toInt() ?: 15
+                val code = (call.argument<Number>("code"))?.toInt() ?: 0
+                val desc = call.argument<String>("desc") ?: "Słonecznie"
+                val isDay = call.argument<Boolean>("isDay") ?: true
+                val lat = (call.argument<Number>("lat"))?.toDouble() ?: 52.23
+                val lon = (call.argument<Number>("lon"))?.toDouble() ?: 21.01
+
+                WeatherHelper.saveWeatherData(this, city, temp, code, desc, isDay, lat, lon)
                 WidgetClockWeatherProvider.updateAll(this)
                 WidgetClockWeatherRadioProvider.updateAll(this)
                 result.success(null)

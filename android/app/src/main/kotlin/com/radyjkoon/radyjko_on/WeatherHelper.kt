@@ -15,10 +15,12 @@ data class WeatherData(
     val code: Int,
     val isDay: Boolean,
     val desc: String,
-    val iconRes: Int
+    val iconRes: Int,
+    val isLoaded: Boolean = true
 )
 
 object WeatherHelper {
+    private const val PREFS_NAME = "RadyjkoWidgetPrefs"
 
     fun mapWeatherCode(code: Int, isDay: Boolean): Pair<Int, String> {
         return when (code) {
@@ -38,46 +40,102 @@ object WeatherHelper {
         }
     }
 
+    fun saveWeatherData(
+        context: Context,
+        city: String,
+        temp: Int,
+        code: Int,
+        desc: String,
+        isDay: Boolean,
+        lat: Double,
+        lon: Double
+    ) {
+        val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+        prefs.edit()
+            .putString("weather_city", city)
+            .putInt("cached_temp", temp)
+            .putInt("cached_code", code)
+            .putString("cached_desc", desc)
+            .putBoolean("cached_is_day", isDay)
+            .putFloat("weather_lat", lat.toFloat())
+            .putFloat("weather_lon", lon.toFloat())
+            .putBoolean("has_weather_data", true)
+            .putLong("last_update", System.currentTimeMillis())
+            .apply()
+    }
+
     fun getCityName(context: Context): String {
-        val prefs = context.getSharedPreferences("FlutterSharedPreferences", Context.MODE_PRIVATE)
-        return prefs.getString("flutter.weather_city", "Warszawa") ?: "Warszawa"
+        val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+        val city = prefs.getString("weather_city", null)
+        if (!city.isNullOrEmpty()) return city
+
+        try {
+            val flutterPrefs = context.getSharedPreferences("FlutterSharedPreferences", Context.MODE_PRIVATE)
+            val fCity = flutterPrefs.getString("flutter.weather_city", null)
+            if (!fCity.isNullOrEmpty()) return fCity
+        } catch (e: Exception) {}
+
+        return "Warszawa"
     }
 
     fun getCoordinates(context: Context): Pair<Double, Double> {
-        val prefs = context.getSharedPreferences("FlutterSharedPreferences", Context.MODE_PRIVATE)
-        val lat = try {
-            val v = prefs.getFloat("flutter.weather_lat", 52.23f)
-            v.toDouble()
-        } catch (e: Exception) {
-            52.23
+        val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+        if (prefs.contains("weather_lat") && prefs.contains("weather_lon")) {
+            val lat = prefs.getFloat("weather_lat", 52.23f).toDouble()
+            val lon = prefs.getFloat("weather_lon", 21.01f).toDouble()
+            return Pair(lat, lon)
         }
-        val lon = try {
-            val v = prefs.getFloat("flutter.weather_lon", 21.01f)
-            v.toDouble()
-        } catch (e: Exception) {
-            21.01
-        }
-        return Pair(lat, lon)
+        try {
+            val flutterPrefs = context.getSharedPreferences("FlutterSharedPreferences", Context.MODE_PRIVATE)
+            val prefix = "VGhpcyBpcyB0aGUgcHJlZml4IGZvciBEb3VibGUu"
+            val rawLat = flutterPrefs.getString("flutter.weather_lat", null)
+            val rawLon = flutterPrefs.getString("flutter.weather_lon", null)
+            if (rawLat != null && rawLon != null) {
+                val lat = rawLat.removePrefix(prefix).toDoubleOrNull() ?: 52.23
+                val lon = rawLon.removePrefix(prefix).toDoubleOrNull() ?: 21.01
+                return Pair(lat, lon)
+            }
+        } catch (e: Exception) {}
+        return Pair(52.23, 21.01)
     }
 
     fun getCachedWeather(context: Context): WeatherData {
-        val prefs = context.getSharedPreferences("FlutterSharedPreferences", Context.MODE_PRIVATE)
-        val temp = prefs.getInt("flutter.cached_temp", 18)
-        val code = prefs.getInt("flutter.cached_code", 0)
-        val isDay = prefs.getBoolean("flutter.cached_is_day", true)
-        val (iconRes, desc) = mapWeatherCode(code, isDay)
-        return WeatherData(temp, code, isDay, desc, iconRes)
+        val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+        if (prefs.contains("cached_temp")) {
+            val temp = prefs.getInt("cached_temp", 15)
+            val code = prefs.getInt("cached_code", 0)
+            val isDay = prefs.getBoolean("cached_is_day", true)
+            val (iconRes, defaultDesc) = mapWeatherCode(code, isDay)
+            val desc = prefs.getString("cached_desc", null) ?: defaultDesc
+            return WeatherData(temp, code, isDay, desc, iconRes, isLoaded = true)
+        }
+
+        try {
+            val flutterPrefs = context.getSharedPreferences("FlutterSharedPreferences", Context.MODE_PRIVATE)
+            if (flutterPrefs.contains("flutter.cached_temp")) {
+                val tempLong = flutterPrefs.getLong("flutter.cached_temp", 15L)
+                val temp = tempLong.toInt()
+                val codeLong = flutterPrefs.getLong("flutter.cached_code", 0L)
+                val code = codeLong.toInt()
+                val isDay = flutterPrefs.getBoolean("flutter.cached_is_day", true)
+                val (iconRes, defaultDesc) = mapWeatherCode(code, isDay)
+                return WeatherData(temp, code, isDay, defaultDesc, iconRes, isLoaded = true)
+            }
+        } catch (e: Exception) {}
+
+        return WeatherData(15, 0, true, "Pobieranie...", R.drawable.ic_weather_sunny, isLoaded = false)
     }
 
     fun fetchAndCacheWeather(context: Context, onComplete: ((WeatherData) -> Unit)? = null) {
         val (lat, lon) = getCoordinates(context)
+        val cityName = getCityName(context)
         thread {
             try {
                 val urlStr = "https://api.open-meteo.com/v1/forecast?latitude=$lat&longitude=$lon&current=temperature_2m,weather_code,is_day&timezone=auto"
                 val url = URL(urlStr)
                 val conn = url.openConnection() as HttpURLConnection
-                conn.connectTimeout = 5000
-                conn.readTimeout = 5000
+                conn.connectTimeout = 8000
+                conn.readTimeout = 8000
                 conn.setRequestProperty("User-Agent", "RadyjkoON/1.0")
 
                 if (conn.responseCode == 200) {
@@ -89,21 +147,14 @@ object WeatherHelper {
                     val isDay = current.optInt("is_day", 1) == 1
 
                     val (iconRes, desc) = mapWeatherCode(code, isDay)
-                    val weather = WeatherData(temp, code, isDay, desc, iconRes)
+                    val weather = WeatherData(temp, code, isDay, desc, iconRes, isLoaded = true)
 
-                    // Cache to prefs
-                    val prefs = context.getSharedPreferences("FlutterSharedPreferences", Context.MODE_PRIVATE)
-                    prefs.edit()
-                        .putInt("flutter.cached_temp", temp)
-                        .putInt("flutter.cached_code", code)
-                        .putBoolean("flutter.cached_is_day", isDay)
-                        .putLong("flutter.cached_weather_time", System.currentTimeMillis())
-                        .apply()
-
+                    saveWeatherData(context, cityName, temp, code, desc, isDay, lat, lon)
                     onComplete?.invoke(weather)
+                } else {
+                    onComplete?.invoke(getCachedWeather(context))
                 }
             } catch (e: Exception) {
-                // Return cached fallback
                 onComplete?.invoke(getCachedWeather(context))
             }
         }
@@ -119,10 +170,17 @@ object WeatherHelper {
                 PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
             )
         }
-        val launchIntent = context.packageManager.getLaunchIntentForPackage(context.packageName)
-            ?: Intent(context, MainActivity::class.java)
+        val setAlarmIntent = Intent(AlarmClock.ACTION_SET_ALARM).apply {
+            flags = Intent.FLAG_ACTIVITY_NEW_TASK
+        }
+        if (setAlarmIntent.resolveActivity(context.packageManager) != null) {
+            return PendingIntent.getActivity(
+                context, 101, setAlarmIntent,
+                PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+            )
+        }
         return PendingIntent.getActivity(
-            context, 101, launchIntent,
+            context, 101, clockIntent,
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
     }
