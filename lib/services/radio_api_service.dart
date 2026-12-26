@@ -11,8 +11,8 @@ class RadioApiService {
     'Content-Type': 'application/json',
   };
 
-  /// Searches stations with advanced filters.
-  Future<List<RadioStation>> searchStations({
+  /// Searches stations with advanced filters and returns both processed stations and raw API item count.
+  Future<({List<RadioStation> stations, int rawCount})> searchStationsPaged({
     String? name,
     String? country,
     String? countryCode,
@@ -53,28 +53,94 @@ class RadioApiService {
 
     if (response.statusCode == 200) {
       final List<dynamic> data = jsonDecode(response.body) as List<dynamic>;
-      return _processStations(data);
+      return (stations: _processStations(data), rawCount: data.length);
     } else {
       throw Exception('Failed to search stations: ${response.statusCode}');
     }
   }
 
+  /// Searches stations with advanced filters.
+  Future<List<RadioStation>> searchStations({
+    String? name,
+    String? country,
+    String? countryCode,
+    String? language,
+    String? tag,
+    String? codec,
+    int? bitrateMin,
+    int? bitrateMax,
+    bool hidebroken = true,
+    String order = 'clickcount',
+    bool reverse = true,
+    int offset = 0,
+    int limit = 30,
+  }) async {
+    final result = await searchStationsPaged(
+      name: name,
+      country: country,
+      countryCode: countryCode,
+      language: language,
+      tag: tag,
+      codec: codec,
+      bitrateMin: bitrateMin,
+      bitrateMax: bitrateMax,
+      hidebroken: hidebroken,
+      order: order,
+      reverse: reverse,
+      offset: offset,
+      limit: limit,
+    );
+    return result.stations;
+  }
+
   /// Gets top stations by votes.
-  Future<List<RadioStation>> getTopStations({int limit = 100, String? country}) async {
-    return searchStations(
+  Future<({List<RadioStation> stations, int rawCount})> getTopStationsPaged({
+    int limit = 100,
+    int offset = 0,
+    String? country,
+  }) {
+    return searchStationsPaged(
       order: 'votes',
       reverse: true,
       limit: limit,
+      offset: offset,
       country: country,
     );
   }
 
   /// Gets trending stations (by recent clicks).
-  Future<List<RadioStation>> getTrendingStations({int limit = 100, String? country}) async {
+  Future<({List<RadioStation> stations, int rawCount})> getTrendingStationsPaged({
+    int limit = 100,
+    int offset = 0,
+    String? country,
+  }) {
+    return searchStationsPaged(
+      order: 'clicktrend',
+      reverse: true,
+      limit: limit,
+      offset: offset,
+      country: country,
+    );
+  }
+
+  /// Gets top stations by votes.
+  Future<List<RadioStation>> getTopStations({int limit = 100, int offset = 0, String? country}) async {
+    return searchStations(
+      order: 'votes',
+      reverse: true,
+      limit: limit,
+      offset: offset,
+      country: country,
+    );
+  }
+
+  /// Gets trending stations (by recent clicks).
+  Future<List<RadioStation>> getTrendingStations({int limit = 100, int offset = 0, String? country}) async {
     return searchStations(
       order: 'clicktrend',
       reverse: true,
       limit: limit,
+      offset: offset,
       country: country,
     );
   }
@@ -86,10 +152,12 @@ class RadioApiService {
 
     final Map<String, RadioStation> uniqueStations = {};
     for (final station in allStations) {
-      String key = station.name.trim().toLowerCase();
-      if (key.startsWith('radio ')) {
-        key = key.substring(6).trim();
+      String nameKey = station.name.trim().toLowerCase();
+      if (nameKey.startsWith('radio ')) {
+        nameKey = nameKey.substring(6).trim();
       }
+      final countryKey = station.countryCode.trim().toUpperCase();
+      final key = '$nameKey|$countryKey';
       
       if (uniqueStations.containsKey(key)) {
         final existing = uniqueStations[key]!;

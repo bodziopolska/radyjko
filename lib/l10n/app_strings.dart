@@ -72,8 +72,8 @@ class AppStrings {
   final String stopStation;
   final String addToFavorites;
   final String removeFromFavoritesAction;
-  
-  // Przechowuje jÄ™zyk uĹĽyty do zaĹ‚adowania tych napisĂłw, przydatne do zewnÄ™trznych widgetĂłw.
+
+  // Przechowuje język użyty do załadowania tych napisów, przydatne do zewnętrznych widgetów.
   final Locale locale;
 
   const AppStrings({
@@ -226,9 +226,9 @@ class AppStrings {
     favorites: 'Favorites',
     settings: 'Settings',
     searchHint: 'Search radio stations...',
-    popular: 'đź”Ą Popular',
-    trending: 'đź“ Trending',
-    results: 'đź”Ť Results',
+    popular: '🔥 Popular',
+    trending: '📈 Trending',
+    results: '🔍 Results',
     filters: 'Filters',
     sortBy: 'Sort by',
     sortPopularity: 'Popularity',
@@ -253,7 +253,7 @@ class AppStrings {
     checkConnection: 'Check your internet connection',
     tryAgain: 'Try again',
     noFavorites: 'No favorite stations',
-    addFavoritesHint: 'Add stations to favorites by tapping âť¤ď¸Ź',
+    addFavoritesHint: 'Add stations to favorites by tapping ❤️',
     removedFromFavorites: 'Removed from favorites',
     undo: 'Undo',
     buffering: 'Buffering...',
@@ -308,4 +308,3 @@ class AppStrings {
     }
   }
 }
-

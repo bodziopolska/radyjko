@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
+import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
 import 'package:http_parser/http_parser.dart';
 
@@ -87,7 +88,7 @@ class SongRecognitionService {
       }
       return audioBytes;
     } catch (e) {
-      print('DEBUG [SongRecognitionService] Błąd capture: $e');
+      debugPrint('DEBUG [SongRecognitionService] Błąd capture: $e');
       client.close(force: true);
       return null;
     }
@@ -135,8 +136,8 @@ class SongRecognitionService {
       final streamedRes = await req.send().timeout(const Duration(seconds: 15));
       final respBody = await streamedRes.stream.bytesToString();
 
-      print('DEBUG [Shazam API] Status: ${streamedRes.statusCode}');
-      print('DEBUG [Shazam API] Body: $respBody');
+      debugPrint('DEBUG [Shazam API] Status: ${streamedRes.statusCode}');
+      debugPrint('DEBUG [Shazam API] Body: $respBody');
 
       if (streamedRes.statusCode == 401 || streamedRes.statusCode == 403) {
         return RecognitionResult.error(

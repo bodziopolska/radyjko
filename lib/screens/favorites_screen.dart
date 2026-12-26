@@ -99,13 +99,13 @@ class FavoritesScreen extends StatelessWidget {
                   Icon(
                     Icons.swipe_left_outlined,
                     size: 16,
-                    color: theme.colorScheme.onSurfaceVariant.withOpacity(0.6),
+                    color: theme.colorScheme.onSurfaceVariant.withValues(alpha: 0.6),
                   ),
                   const SizedBox(width: 8),
                   Text(
                     strings.swipeToRemoveHint,
                     style: theme.textTheme.bodySmall?.copyWith(
-                      color: theme.colorScheme.onSurfaceVariant.withOpacity(0.6),
+                      color: theme.colorScheme.onSurfaceVariant.withValues(alpha: 0.6),
                       fontStyle: FontStyle.italic,
                     ),
                   ),
@@ -136,14 +136,17 @@ class FavoritesScreen extends StatelessWidget {
                         ),
                       ),
                       onDismissed: (_) {
-                        provider.toggleFavorite(favorites[index]);
+                        final removedStation = favorites[index];
+                        provider.toggleFavorite(removedStation);
                         ScaffoldMessenger.of(context).showSnackBar(
                           SnackBar(
                             content: Text(strings.removedFromFavorites),
                             action: SnackBarAction(
                               label: strings.undo,
                               onPressed: () {
-                                provider.toggleFavorite(favorites[index]);
+                                if (!provider.isFavorite(removedStation.stationUuid)) {
+                                  provider.toggleFavorite(removedStation);
+                                }
                               },
                             ),
                           ),

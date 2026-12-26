@@ -48,7 +48,8 @@ object WeatherHelper {
         desc: String,
         isDay: Boolean,
         lat: Double,
-        lon: Double
+        lon: Double,
+        isLoaded: Boolean = true
     ) {
         val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
         prefs.edit()
@@ -59,7 +60,7 @@ object WeatherHelper {
             .putBoolean("cached_is_day", isDay)
             .putFloat("weather_lat", lat.toFloat())
             .putFloat("weather_lon", lon.toFloat())
-            .putBoolean("has_weather_data", true)
+            .putBoolean("has_weather_data", isLoaded)
             .putLong("last_update", System.currentTimeMillis())
             .apply()
     }
@@ -102,6 +103,11 @@ object WeatherHelper {
     fun getCachedWeather(context: Context): WeatherData {
         val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
         if (prefs.contains("cached_temp")) {
+            val isLoaded = prefs.getBoolean("has_weather_data", true)
+            if (!isLoaded) {
+                val desc = prefs.getString("cached_desc", null) ?: "Pobieranie..."
+                return WeatherData(0, 0, true, desc, R.drawable.ic_weather_sunny, isLoaded = false)
+            }
             val temp = prefs.getInt("cached_temp", 15)
             val code = prefs.getInt("cached_code", 0)
             val isDay = prefs.getBoolean("cached_is_day", true)

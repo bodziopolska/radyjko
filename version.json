@@ -1,6 +1,6 @@
 {
-  "version": "1.0.9 Beta",
-  "build": 10,
-  "apk_url": "https://github.com/bodziopolska/radyjko/releases/download/v1.0.9-beta/radyjko-app.apk",
-  "changelog": "- Naprawa otwierania aplikacji Zegara z widgetu na telefonach Xiaomi (MIUI / HyperOS) i innych producentów\n- Nowy, nowoczesny wygląd widgetów: usunięte tło i obramowanie (pełna przezroczystość na tapecie)\n- Odświeżony, stylowy dwukolorowy zegar z wyraźnym cieniem pod tekstem"
+  "version": "1.0.10 Beta",
+  "build": 11,
+  "apk_url": "https://github.com/bodziopolska/radyjko/releases/download/v1.0.10-beta/radyjko-app.apk",
+  "changelog": "- Naprawa przycisku Cofnij w Ulubionych oraz błędów filtrów języka/gatunku\n- Naprawa zapisu motywu Systemowego i paginacji (infinite scroll) na liście stacji\n- Poprawa niezawodności przycisku Play/Pause w widgecie na pulpicie i obsługi błędów strumienia\n- Naprawa kodowania polskich znaków i emoji oraz automatyczne odświeżanie po zmianie kraju domyślnego"
 }

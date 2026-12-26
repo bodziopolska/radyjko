@@ -245,18 +245,24 @@ class PlayerProvider extends ChangeNotifier {
 
     try {
       _api.clickStation(station.stationUuid);
+      final customLogo = _customLogoGetter?.call(station.stationUuid);
       await _handler.playStation(
         url: station.streamUrl,
         title: station.name,
-        artUri: station.favicon,
+        artUri: customLogo ?? station.bestFavicon,
         album: station.name,
       );
+    } on PlayerInterruptedException {
+      // Użytkownik szybko przełączył na inną stację — ignoruj przerwanie poprzedniego żądania.
     } catch (e) {
-      _hasError = true;
-      _errorMessage = 'Nie udało się połączyć ze stacją';
-      _isPlaying = false;
-      _isBuffering = false;
-      notifyListeners();
+      if (_currentStation?.stationUuid == station.stationUuid) {
+        _hasError = true;
+        _errorMessage = 'Nie udało się połączyć ze stacją';
+        _isPlaying = false;
+        _isBuffering = false;
+        _updateTile();
+        notifyListeners();
+      }
     }
   }
 
@@ -318,7 +324,7 @@ class PlayerProvider extends ChangeNotifier {
         return result.errorMessage ?? 'Nie udało się rozpoznać utworu.';
       }
     } catch (e) {
-      print('DEBUG [PlayerProvider]: Błąd rozpoznawania: $e');
+      debugPrint('DEBUG [PlayerProvider]: Błąd rozpoznawania: $e');
       return 'Wystąpił błąd podczas rozpoznawania: $e';
     } finally {
       _isRecognizing = false;
@@ -393,7 +399,6 @@ class PlayerProvider extends ChangeNotifier {
   @override
   void dispose() {
     _manualSongTimer?.cancel();
-    _handler.player.dispose();
     super.dispose();
   }
 }

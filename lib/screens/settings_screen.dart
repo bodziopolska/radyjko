@@ -6,6 +6,7 @@ import 'package:font_awesome_flutter/font_awesome_flutter.dart';
 import '../providers/settings_provider.dart';
 import '../l10n/app_strings.dart';
 import '../providers/auth_provider.dart';
+import '../providers/radio_provider.dart';
 import '../services/update_service.dart';
 import '../services/weather_service.dart';
 
@@ -53,7 +54,7 @@ class SettingsScreen extends StatelessWidget {
                 ),
                 contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
               ),
-              value: settings.defaultCountry,
+              initialValue: settings.defaultCountry,
               items: [
                 DropdownMenuItem(value: '', child: Text(strings.allCountries)),
                 const DropdownMenuItem(value: 'Poland', child: Text('Polska')),
@@ -64,8 +65,13 @@ class SettingsScreen extends StatelessWidget {
                 const DropdownMenuItem(value: 'Spain', child: Text('Hiszpania')),
                 const DropdownMenuItem(value: 'Italy', child: Text('Włochy')),
               ],
-              onChanged: (val) {
-                if (val != null) settings.setDefaultCountry(val);
+              onChanged: (val) async {
+                if (val != null) {
+                  await settings.setDefaultCountry(val);
+                  if (context.mounted) {
+                    context.read<RadioProvider>().loadStations();
+                  }
+                }
               },
             ),
           ),
@@ -167,7 +173,7 @@ class SettingsScreen extends StatelessWidget {
                 if (snapshot.hasData) {
                   return Text('Wersja ${snapshot.data!.version} (Build ${snapshot.data!.buildNumber})');
                 }
-                return const Text('Wersja 1.0.4 Beta (Build 5)');
+                return const Text('Wersja ${UpdateService.currentVersion} (Build ${UpdateService.currentBuild})');
               },
             ),
           ),
@@ -201,64 +207,9 @@ class SettingsScreen extends StatelessWidget {
   }
 
   void _showRapidApiKeyDialog(BuildContext context, SettingsProvider settings) {
-    final controller = TextEditingController(text: settings.rapidApiKey ?? '');
     showDialog(
       context: context,
-      builder: (ctx) => AlertDialog(
-        title: const Text('Klucz RapidAPI (Shazam)'),
-        content: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            const Text(
-              'Podaj swój darmowy klucz z RapidAPI (Shazam API free), aby rozpoznawać utwory bezpośrednio w bazie Shazama.\n\nDarmowy pakiet na rapidapi.com odnawia pulę darmowych zapytań co miesiąc.',
-              style: TextStyle(fontSize: 13),
-            ),
-            const SizedBox(height: 16),
-            TextField(
-              controller: controller,
-              decoration: const InputDecoration(
-                labelText: 'Klucz X-RapidAPI-Key',
-                border: OutlineInputBorder(),
-                hintText: 'np. 9f4a8b...',
-              ),
-            ),
-            const SizedBox(height: 8),
-            TextButton.icon(
-              onPressed: () async {
-                final url = Uri.parse('https://rapidapi.com/diyorbekkanal/api/shazam-api-free');
-                try {
-                  await launchUrl(url, mode: LaunchMode.externalApplication);
-                } catch (_) {}
-              },
-              icon: const Icon(Icons.open_in_new, size: 16),
-              label: const Text('Otwórz stronę RapidAPI Shazam'),
-            ),
-          ],
-        ),
-        actions: [
-          if (settings.rapidApiKey != null)
-            TextButton(
-              onPressed: () {
-                settings.setRapidApiKey(null);
-                Navigator.pop(ctx);
-              },
-              child: const Text('Wyczyść'),
-            ),
-          TextButton(
-            onPressed: () => Navigator.pop(ctx),
-            child: const Text('Anuluj'),
-          ),
-          FilledButton(
-            onPressed: () {
-              final text = controller.text.trim();
-              settings.setRapidApiKey(text.isNotEmpty ? text : null);
-              Navigator.pop(ctx);
-            },
-            child: const Text('Zapisz'),
-          ),
-        ],
-      ),
+      builder: (ctx) => _RapidApiKeyDialog(settings: settings),
     );
   }
 
@@ -283,6 +234,89 @@ class SettingsScreen extends StatelessWidget {
   }
 }
 
+class _RapidApiKeyDialog extends StatefulWidget {
+  final SettingsProvider settings;
+  const _RapidApiKeyDialog({required this.settings});
+
+  @override
+  State<_RapidApiKeyDialog> createState() => _RapidApiKeyDialogState();
+}
+
+class _RapidApiKeyDialogState extends State<_RapidApiKeyDialog> {
+  late final TextEditingController _controller;
+
+  @override
+  void initState() {
+    super.initState();
+    _controller = TextEditingController(text: widget.settings.rapidApiKey ?? '');
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AlertDialog(
+      title: const Text('Klucz RapidAPI (Shazam)'),
+      content: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const Text(
+            'Podaj swój darmowy klucz z RapidAPI (Shazam API free), aby rozpoznawać utwory bezpośrednio w bazie Shazama.\n\nDarmowy pakiet na rapidapi.com odnawia pulę darmowych zapytań co miesiąc.',
+            style: TextStyle(fontSize: 13),
+          ),
+          const SizedBox(height: 16),
+          TextField(
+            controller: _controller,
+            decoration: const InputDecoration(
+              labelText: 'Klucz X-RapidAPI-Key',
+              border: OutlineInputBorder(),
+              hintText: 'np. 9f4a8b...',
+            ),
+          ),
+          const SizedBox(height: 8),
+          TextButton.icon(
+            onPressed: () async {
+              final url = Uri.parse('https://rapidapi.com/diyorbekkanal/api/shazam-api-free');
+              try {
+                await launchUrl(url, mode: LaunchMode.externalApplication);
+              } catch (_) {}
+            },
+            icon: const Icon(Icons.open_in_new, size: 16),
+            label: const Text('Otwórz stronę RapidAPI Shazam'),
+          ),
+        ],
+      ),
+      actions: [
+        if (widget.settings.rapidApiKey != null)
+          TextButton(
+            onPressed: () {
+              widget.settings.setRapidApiKey(null);
+              Navigator.pop(context);
+            },
+            child: const Text('Wyczyść'),
+          ),
+        TextButton(
+          onPressed: () => Navigator.pop(context),
+          child: const Text('Anuluj'),
+        ),
+        FilledButton(
+          onPressed: () {
+            final text = _controller.text.trim();
+            widget.settings.setRapidApiKey(text.isNotEmpty ? text : null);
+            Navigator.pop(context);
+          },
+          child: const Text('Zapisz'),
+        ),
+      ],
+    );
+  }
+}
+
 class _CitySearchDialog extends StatefulWidget {
   final SettingsProvider settings;
   const _CitySearchDialog({required this.settings});
@@ -296,6 +330,12 @@ class _CitySearchDialogState extends State<_CitySearchDialog> {
   List<CitySearchResult> _results = [];
   bool _isLoading = false;
   String? _errorMessage;
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
 
   final _quickCities = const [
     ('Warszawa', 52.2297, 21.0122),

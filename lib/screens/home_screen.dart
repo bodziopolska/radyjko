@@ -22,39 +22,29 @@ class HomeScreen extends StatefulWidget {
 class _HomeScreenState extends State<HomeScreen> {
   int _currentIndex = 0;
   final _searchController = TextEditingController();
-  final _scrollController = ScrollController();
   Timer? _debounce;
 
   @override
   void initState() {
     super.initState();
-    _scrollController.addListener(_onScroll);
     WidgetsBinding.instance.addPostFrameCallback((_) async {
       // Sprawdź dostępność aktualizacji od razu, nie czekając na ładowanie API radia
       if (mounted) {
         UpdateService.checkAndPrompt(context);
       }
-      
+
       final radioProvider = context.read<RadioProvider>();
       final playerProvider = context.read<PlayerProvider>();
-      await radioProvider.init();
       playerProvider.setItunesDisabledChecker(radioProvider.isItunesDisabled);
       playerProvider.setCustomLogoGetter(radioProvider.getCustomLogo);
+      await radioProvider.init();
     });
-  }
-
-  void _onScroll() {
-    if (_scrollController.position.pixels >=
-        _scrollController.position.maxScrollExtent - 200) {
-      context.read<RadioProvider>().loadMore();
-    }
   }
 
   @override
   void dispose() {
     _debounce?.cancel();
     _searchController.dispose();
-    _scrollController.dispose();
     super.dispose();
   }
 
@@ -296,26 +286,34 @@ class _HomeScreenState extends State<HomeScreen> {
 
     return RefreshIndicator(
       onRefresh: () => provider.loadStations(),
-      child: ListView.builder(
-        controller: _scrollController,
-        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
-        itemCount: provider.stations.length + (provider.hasMore ? 1 : 0),
-        itemBuilder: (context, index) {
-          if (index == provider.stations.length) {
-            return Padding(
-              padding: const EdgeInsets.all(16),
-              child: Center(
-                child: provider.isLoadingMore
-                    ? const CircularProgressIndicator()
-                    : const SizedBox.shrink(),
-              ),
-            );
+      child: NotificationListener<ScrollNotification>(
+        onNotification: (notification) {
+          if (notification.metrics.pixels >=
+              notification.metrics.maxScrollExtent - 200) {
+            provider.loadMore();
           }
-          return Padding(
-            padding: const EdgeInsets.only(bottom: 4),
-            child: StationCard(station: provider.stations[index]),
-          );
+          return false;
         },
+        child: ListView.builder(
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
+          itemCount: provider.stations.length + (provider.hasMore ? 1 : 0),
+          itemBuilder: (context, index) {
+            if (index == provider.stations.length) {
+              return Padding(
+                padding: const EdgeInsets.all(16),
+                child: Center(
+                  child: provider.isLoadingMore
+                      ? const CircularProgressIndicator()
+                      : const SizedBox.shrink(),
+                ),
+              );
+            }
+            return Padding(
+              padding: const EdgeInsets.only(bottom: 4),
+              child: StationCard(station: provider.stations[index]),
+            );
+          },
+        ),
       ),
     );
   }

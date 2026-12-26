@@ -96,13 +96,17 @@ class RadioStation {
 
   /// Returns a country flag emoji from the country code.
   String get countryFlag {
-    if (countryCode.length != 2) return '🌐';
-    final int first = countryCode.codeUnitAt(0) - 0x41 + 0x1F1E6;
-    final int second = countryCode.codeUnitAt(1) - 0x41 + 0x1F1E6;
+    final code = countryCode.trim().toUpperCase();
+    if (code.length != 2) return '🌐';
+    final int c0 = code.codeUnitAt(0);
+    final int c1 = code.codeUnitAt(1);
+    if (c0 < 0x41 || c0 > 0x5A || c1 < 0x41 || c1 > 0x5A) return '🌐';
+    final int first = c0 - 0x41 + 0x1F1E6;
+    final int second = c1 - 0x41 + 0x1F1E6;
     return String.fromCharCodes([first, second]);
   }
 
-  /// Returns the best available favicon. Falls back to Clearbit Logo API using the homepage domain.
+  /// Returns the best available favicon. Falls back to Icon Horse API using the homepage domain.
   String get bestFavicon {
     if (favicon.isNotEmpty) {
       return favicon;
@@ -111,7 +115,7 @@ class RadioStation {
       try {
         final uri = Uri.parse(homepage);
         if (uri.host.isNotEmpty) {
-          return 'https://logo.clearbit.com/${uri.host}';
+          return 'https://icon.horse/icon/${uri.host}';
         }
       } catch (_) {
         // Ignore parse errors

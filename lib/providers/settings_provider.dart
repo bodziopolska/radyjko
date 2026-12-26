@@ -113,8 +113,9 @@ class SettingsProvider extends ChangeNotifier {
         return ThemeMode.light;
       case 'dark':
         return ThemeMode.dark;
+      case 'system':
       default:
-        return ThemeMode.dark;
+        return ThemeMode.system;
     }
   }
 }

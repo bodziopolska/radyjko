@@ -1,5 +1,7 @@
-﻿import 'package:flutter/material.dart';
+﻿import 'dart:async';
+import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:firebase_core/firebase_core.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import '../models/radio_station.dart';
@@ -83,12 +85,13 @@ class RadioProvider extends ChangeNotifier {
   // Pagination
   int _offset = 0;
   static const int _pageSize = 100;
+  StreamSubscription<User?>? _authSub;
 
-  /// Initialize â€” load top stations and filter options.
+  /// Initialize — load top stations and filter options.
   Future<void> init() async {
     final prefs = await SharedPreferences.getInstance();
-    
-    // Always start fresh on Popular tab â€” don't load old filters
+
+    // Always start fresh on Popular tab — don't load old filters
     // Users can re-apply filters via the filter sheet
     _selectedCountry = null;
     _selectedCountryCode = null;
@@ -100,7 +103,12 @@ class RadioProvider extends ChangeNotifier {
     _sort = StationSort.popularity;
     _category = StationCategory.top;
 
-    FirebaseAuth.instance.authStateChanges().listen((user) { if(user!=null) syncFavoritesFromCloud(); });
+    await _authSub?.cancel();
+    if (Firebase.apps.isNotEmpty) {
+      _authSub = FirebaseAuth.instance.authStateChanges().listen((user) {
+        if (user != null) syncFavoritesFromCloud();
+      });
+    }
     await _loadFavorites();
     _loadStationSettings(prefs);
     await Future.wait([
@@ -120,6 +128,12 @@ class RadioProvider extends ChangeNotifier {
     }
   }
 
+  @override
+  void dispose() {
+    _authSub?.cancel();
+    super.dispose();
+  }
+
   /// Changes the active station category tab.
   void setCategory(StationCategory category) {
     if (_category == category) return;
@@ -135,10 +149,12 @@ class RadioProvider extends ChangeNotifier {
     _searchQuery = query;
     _offset = 0;
     _hasMore = true;
-    notifyListeners();
     if (query.isNotEmpty) {
       _category = StationCategory.search;
+    } else if (!hasActiveFilters && _category == StationCategory.search) {
+      _category = StationCategory.top;
     }
+    notifyListeners();
     loadStations();
   }
 
@@ -171,24 +187,39 @@ class RadioProvider extends ChangeNotifier {
 
   Future<void> _saveFilters() async {
     final prefs = await SharedPreferences.getInstance();
-    if (_selectedCountry != null) prefs.setString('filter_country', _selectedCountry!);
-    else prefs.remove('filter_country');
-    
-    if (_selectedCountryCode != null) prefs.setString('filter_countryCode', _selectedCountryCode!);
-    else prefs.remove('filter_countryCode');
+    if (_selectedCountry != null) {
+      await prefs.setString('filter_country', _selectedCountry!);
+    } else {
+      await prefs.remove('filter_country');
+    }
 
-    if (_selectedLanguage != null) prefs.setString('filter_language', _selectedLanguage!);
-    else prefs.remove('filter_language');
+    if (_selectedCountryCode != null) {
+      await prefs.setString('filter_countryCode', _selectedCountryCode!);
+    } else {
+      await prefs.remove('filter_countryCode');
+    }
 
-    if (_selectedTag != null) prefs.setString('filter_tag', _selectedTag!);
-    else prefs.remove('filter_tag');
+    if (_selectedLanguage != null) {
+      await prefs.setString('filter_language', _selectedLanguage!);
+    } else {
+      await prefs.remove('filter_language');
+    }
 
-    if (_selectedCodec != null) prefs.setString('filter_codec', _selectedCodec!);
-    else prefs.remove('filter_codec');
+    if (_selectedTag != null) {
+      await prefs.setString('filter_tag', _selectedTag!);
+    } else {
+      await prefs.remove('filter_tag');
+    }
 
-    prefs.setInt('filter_minBitrate', _minBitrate);
-    prefs.setBool('filter_hidebroken', _hidebroken);
-    prefs.setString('filter_sort', _sort.name);
+    if (_selectedCodec != null) {
+      await prefs.setString('filter_codec', _selectedCodec!);
+    } else {
+      await prefs.remove('filter_codec');
+    }
+
+    await prefs.setInt('filter_minBitrate', _minBitrate);
+    await prefs.setBool('filter_hidebroken', _hidebroken);
+    await prefs.setString('filter_sort', _sort.name);
   }
 
   /// Resets all filters to defaults.
@@ -226,32 +257,10 @@ class RadioProvider extends ChangeNotifier {
     notifyListeners();
 
     try {
-      List<RadioStation> result;
-
-      switch (_category) {
-        case StationCategory.top:
-          if (hasActiveFilters || _searchQuery.isNotEmpty) {
-            result = await _searchWithFilters();
-          } else {
-            final prefs = await SharedPreferences.getInstance();
-            final defaultCountry = prefs.getString('defaultCountry');
-            result = await _api.getTopStations(limit: _pageSize, country: defaultCountry?.isNotEmpty == true ? defaultCountry : null);
-          }
-        case StationCategory.trending:
-          if (hasActiveFilters || _searchQuery.isNotEmpty) {
-            result = await _searchWithFilters();
-          } else {
-            final prefs = await SharedPreferences.getInstance();
-            final defaultCountry = prefs.getString('defaultCountry');
-            result = await _api.getTrendingStations(limit: _pageSize, country: defaultCountry?.isNotEmpty == true ? defaultCountry : null);
-          }
-        case StationCategory.search:
-          result = await _searchWithFilters();
-      }
-
-      _stations = result;
-      _hasMore = result.length >= _pageSize;
-      _offset = result.length;
+      final result = await _fetchPage(offset: 0);
+      _stations = result.stations;
+      _hasMore = result.rawCount >= _pageSize;
+      _offset = result.rawCount;
     } catch (e) {
       _error = e.toString();
       _stations = [];
@@ -269,19 +278,56 @@ class RadioProvider extends ChangeNotifier {
     notifyListeners();
 
     try {
-      final result = await _searchWithFilters(offset: _offset);
-      _stations.addAll(result);
-      _hasMore = result.length >= _pageSize;
-      _offset += result.length;
+      final result = await _fetchPage(offset: _offset);
+      final existingIds = _stations.map((s) => s.stationUuid).toSet();
+      final newStations = result.stations
+          .where((s) => !existingIds.contains(s.stationUuid))
+          .toList();
+      _stations.addAll(newStations);
+      _hasMore = result.rawCount >= _pageSize;
+      _offset += result.rawCount;
     } catch (e) {
-      // Silently fail on load more â€” keep existing data.
+      // Silently fail on load more — keep existing data.
     } finally {
       _isLoadingMore = false;
       notifyListeners();
     }
   }
 
-  Future<List<RadioStation>> _searchWithFilters({int? offset}) async {
+  Future<({List<RadioStation> stations, int rawCount})> _fetchPage({
+    required int offset,
+  }) async {
+    switch (_category) {
+      case StationCategory.top:
+        if (hasActiveFilters || _searchQuery.isNotEmpty) {
+          return _searchWithFiltersPaged(offset: offset);
+        }
+        final prefs = await SharedPreferences.getInstance();
+        final defaultCountry = prefs.getString('defaultCountry');
+        return _api.getTopStationsPaged(
+          limit: _pageSize,
+          offset: offset,
+          country: defaultCountry?.isNotEmpty == true ? defaultCountry : null,
+        );
+      case StationCategory.trending:
+        if (hasActiveFilters || _searchQuery.isNotEmpty) {
+          return _searchWithFiltersPaged(offset: offset);
+        }
+        final prefs = await SharedPreferences.getInstance();
+        final defaultCountry = prefs.getString('defaultCountry');
+        return _api.getTrendingStationsPaged(
+          limit: _pageSize,
+          offset: offset,
+          country: defaultCountry?.isNotEmpty == true ? defaultCountry : null,
+        );
+      case StationCategory.search:
+        return _searchWithFiltersPaged(offset: offset);
+    }
+  }
+
+  Future<({List<RadioStation> stations, int rawCount})> _searchWithFiltersPaged({
+    int? offset,
+  }) async {
     String orderParam;
     switch (_sort) {
       case StationSort.popularity:
@@ -294,7 +340,7 @@ class RadioProvider extends ChangeNotifier {
         orderParam = 'votes';
     }
 
-    return _api.searchStations(
+    return _api.searchStationsPaged(
       name: _searchQuery.isNotEmpty ? _searchQuery : null,
       country: _selectedCountry,
       countryCode: _selectedCountryCode,
@@ -406,7 +452,9 @@ class RadioProvider extends ChangeNotifier {
     notifyListeners();
     await _saveStationSettings();
   }
+
   Future<void> syncFavoritesFromCloud() async {
+    if (Firebase.apps.isEmpty) return;
     final user = FirebaseAuth.instance.currentUser;
     if (user == null) return;
     try {
@@ -414,6 +462,9 @@ class RadioProvider extends ChangeNotifier {
       if (doc.exists) {
         final cloudFavs = List<String>.from(doc.data()?['favorites_json'] ?? []);
         final cloudStations = cloudFavs.map((e) => RadioStation.fromJsonString(e)).toList();
+        final cloudIds = cloudStations.map((s) => s.stationUuid).toSet();
+        final hasLocalOnly = _favoriteIds.any((id) => !cloudIds.contains(id));
+
         for (var station in cloudStations) {
           if (!_favoriteIds.contains(station.stationUuid)) {
             _favoriteIds.add(station.stationUuid);
@@ -421,7 +472,12 @@ class RadioProvider extends ChangeNotifier {
           }
         }
         await _saveFavorites();
+        if (hasLocalOnly) {
+          await _syncFavoritesToCloud();
+        }
         notifyListeners();
+      } else if (_favoriteStations.isNotEmpty) {
+        await _syncFavoritesToCloud();
       }
     } catch (e) {
       debugPrint("Cloud sync read error: $e");
@@ -429,6 +485,7 @@ class RadioProvider extends ChangeNotifier {
   }
 
   Future<void> _syncFavoritesToCloud() async {
+    if (Firebase.apps.isEmpty) return;
     final user = FirebaseAuth.instance.currentUser;
     if (user == null) return;
     try {
@@ -441,4 +498,3 @@ class RadioProvider extends ChangeNotifier {
     }
   }
 }
-

@@ -1,4 +1,3 @@
-import 'dart:ui';
 import 'package:flutter/material.dart';
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:provider/provider.dart';
@@ -27,7 +26,7 @@ class StationCard extends StatelessWidget {
     return Card(
       elevation: isCurrentStation ? 3 : 1,
       color: isCurrentStation
-          ? theme.colorScheme.primaryContainer.withOpacity(0.3)
+          ? theme.colorScheme.primaryContainer.withValues(alpha: 0.3)
           : null,
       child: InkWell(
         borderRadius: BorderRadius.circular(16),

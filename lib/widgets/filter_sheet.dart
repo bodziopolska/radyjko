@@ -217,17 +217,20 @@ class _FilterSheetState extends State<FilterSheet> {
   }
 
   Widget _buildCountryDropdown(RadioProvider provider, ThemeData theme, AppStrings strings) {
+    final seen = <String>{};
     final countries = provider.countries
-        .where((c) =>
-            (c['name'] as String?) != null &&
-            (c['name'] as String).isNotEmpty)
+        .where((c) {
+          final name = c['name'] as String?;
+          return name != null && name.isNotEmpty && seen.add(name);
+        })
         .toList()
       ..sort((a, b) => (a['name'] as String).compareTo(b['name'] as String));
 
     final hasSelected = countries.any((c) => c['name'] == _selectedCountry);
 
     return DropdownButtonFormField<String>(
-      value: hasSelected ? _selectedCountry : null,
+      key: ValueKey('country_${hasSelected ? _selectedCountry : ''}'),
+      initialValue: hasSelected ? _selectedCountry : null,
       isExpanded: true,
       decoration: InputDecoration(
         border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
@@ -274,17 +277,32 @@ class _FilterSheetState extends State<FilterSheet> {
   }
 
   Widget _buildLanguageDropdown(RadioProvider provider, ThemeData theme, AppStrings strings) {
-    final languages = provider.languages
-        .where((l) =>
-            (l['name'] as String?) != null &&
-            (l['name'] as String).isNotEmpty)
+    final seen = <String>{};
+    final allLanguages = provider.languages
+        .where((l) {
+          final name = l['name'] as String?;
+          return name != null && name.isNotEmpty && seen.add(name);
+        })
         .toList()
       ..sort((a, b) => (a['name'] as String).compareTo(b['name'] as String));
 
-    final hasSelected = languages.any((l) => l['name'] == _selectedLanguage);
+    final displayed = allLanguages.take(50).toList();
+    if (_selectedLanguage != null &&
+        !displayed.any((l) => l['name'] == _selectedLanguage)) {
+      final selectedItem = allLanguages
+          .where((l) => l['name'] == _selectedLanguage)
+          .toList();
+      if (selectedItem.isNotEmpty) {
+        displayed.add(selectedItem.first);
+      }
+    }
+
+    final hasSelected =
+        _selectedLanguage != null && displayed.any((l) => l['name'] == _selectedLanguage);
 
     return DropdownButtonFormField<String>(
-      value: hasSelected ? _selectedLanguage : null,
+      key: ValueKey('language_${hasSelected ? _selectedLanguage : ''}'),
+      initialValue: hasSelected ? _selectedLanguage : null,
       isExpanded: true,
       decoration: InputDecoration(
         border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
@@ -300,7 +318,7 @@ class _FilterSheetState extends State<FilterSheet> {
               )
             : null,
       ),
-      items: languages.take(50).map((l) {
+      items: displayed.map((l) {
         final name = l['name'] as String;
         final count = l['stationcount'] as int? ?? 0;
         return DropdownMenuItem<String>(
@@ -315,14 +333,26 @@ class _FilterSheetState extends State<FilterSheet> {
   }
 
   Widget _buildTagDropdown(RadioProvider provider, ThemeData theme, AppStrings strings) {
-    final tags = provider.tags
-        .where((t) =>
-            (t['name'] as String?) != null &&
-            (t['name'] as String).isNotEmpty)
-        .toList();
+    final seen = <String>{};
+    final allTags = provider.tags.where((t) {
+      final name = t['name'] as String?;
+      return name != null && name.isNotEmpty && seen.add(name);
+    }).toList();
+
+    final displayed = allTags.take(80).toList();
+    if (_selectedTag != null && !displayed.any((t) => t['name'] == _selectedTag)) {
+      final selectedItem = allTags.where((t) => t['name'] == _selectedTag).toList();
+      if (selectedItem.isNotEmpty) {
+        displayed.add(selectedItem.first);
+      }
+    }
+
+    final hasSelected =
+        _selectedTag != null && displayed.any((t) => t['name'] == _selectedTag);
 
     return DropdownButtonFormField<String>(
-      value: _selectedTag,
+      key: ValueKey('tag_${hasSelected ? _selectedTag : ''}'),
+      initialValue: hasSelected ? _selectedTag : null,
       isExpanded: true,
       decoration: InputDecoration(
         border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
@@ -338,7 +368,7 @@ class _FilterSheetState extends State<FilterSheet> {
               )
             : null,
       ),
-      items: tags.take(80).map((t) {
+      items: displayed.map((t) {
         final name = t['name'] as String;
         final count = t['stationcount'] as int? ?? 0;
         return DropdownMenuItem<String>(

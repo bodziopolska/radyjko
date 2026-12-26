@@ -35,7 +35,7 @@ class WidgetClockWeatherRadioProvider : AppWidgetProvider() {
     override fun onReceive(context: Context, intent: Intent) {
         super.onReceive(context, intent)
         if (intent.action == "com.radyjkoon.WIDGET_PLAY_PAUSE") {
-            // 1. Wyślij zdarzenie przycisku multimedialnego do audio_service
+            // Wyślij zdarzenie przycisku multimedialnego do MediaButtonReceiver / audio_service
             val mediaIntentDown = Intent(Intent.ACTION_MEDIA_BUTTON).apply {
                 setPackage(context.packageName)
                 putExtra(Intent.EXTRA_KEY_EVENT, KeyEvent(KeyEvent.ACTION_DOWN, KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE))
@@ -47,10 +47,6 @@ class WidgetClockWeatherRadioProvider : AppWidgetProvider() {
                 putExtra(Intent.EXTRA_KEY_EVENT, KeyEvent(KeyEvent.ACTION_UP, KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE))
             }
             context.sendBroadcast(mediaIntentUp)
-
-            // 2. Wyślij również do aktywnego MainActivity jeśli jest otwarte
-            val tileIntent = Intent("com.radyjkoon.TILE_CLICKED")
-            context.sendBroadcast(tileIntent)
         }
     }
 

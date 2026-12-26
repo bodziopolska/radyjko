@@ -14,19 +14,19 @@ class UpdateService {
       'https://raw.githubusercontent.com/bodziopolska/radyjko/main/version.json';
 
   // Aktualna wersja aplikacji — zmień przy każdym buildzie
-  static const String currentVersion = '1.0.9 Beta';
-  static const int currentBuild = 10;
+  static const String currentVersion = '1.0.10 Beta';
+  static const int currentBuild = 11;
 
   /// Sprawdza, czy jest dostępna nowa wersja.
   /// Zwraca dane aktualizacji lub null jeśli brak.
   static Future<Map<String, dynamic>?> checkForUpdate() async {
     try {
-      print('DEBUG [UpdateService]: Rozpoczynam sprawdzanie aktualizacji z $_versionUrl');
+      debugPrint('DEBUG [UpdateService]: Rozpoczynam sprawdzanie aktualizacji z $_versionUrl');
       final response = await http
           .get(Uri.parse(_versionUrl))
           .timeout(const Duration(seconds: 10));
 
-      print('DEBUG [UpdateService]: Kod odpowiedzi HTTP: ${response.statusCode}');
+      debugPrint('DEBUG [UpdateService]: Kod odpowiedzi HTTP: ${response.statusCode}');
       if (response.statusCode == 200) {
         final data = json.decode(response.body) as Map<String, dynamic>;
         final latestBuild = data['build'] as int? ?? 0;
@@ -37,25 +37,25 @@ class UpdateService {
           myBuild = int.tryParse(info.buildNumber) ?? currentBuild;
         } catch (_) {}
 
-        print('DEBUG [UpdateService]: Wersja z neta: $latestBuild, Moja wersja: $myBuild');
+        debugPrint('DEBUG [UpdateService]: Wersja z neta: $latestBuild, Moja wersja: $myBuild');
 
         if (latestBuild > myBuild) {
-          print('DEBUG [UpdateService]: Znaleziono nowszą wersję!');
+          debugPrint('DEBUG [UpdateService]: Znaleziono nowszą wersję!');
           return data;
         } else {
-          print('DEBUG [UpdateService]: Brak nowszej wersji.');
+          debugPrint('DEBUG [UpdateService]: Brak nowszej wersji.');
         }
       }
     } catch (e, stack) {
-      print('DEBUG [UpdateService]: BŁĄD przy pobieraniu aktualizacji: $e');
-      print(stack);
+      debugPrint('DEBUG [UpdateService]: BŁĄD przy pobieraniu aktualizacji: $e');
+      debugPrint('$stack');
     }
     return null;
   }
 
   /// Sprawdza aktualizację i pokazuje dialog jeśli jest nowa wersja.
   static Future<void> checkAndPrompt(BuildContext context, {bool showFeedbackIfLatest = false}) async {
-    print('DEBUG [UpdateService]: Wywołano checkAndPrompt()');
+    debugPrint('DEBUG [UpdateService]: Wywołano checkAndPrompt()');
     final prefs = await SharedPreferences.getInstance();
 
     final update = await checkForUpdate();
@@ -73,7 +73,7 @@ class UpdateService {
       return;
     }
 
-    print('DEBUG [UpdateService]: Pokazuję dialog aktualizacji!');
+    debugPrint('DEBUG [UpdateService]: Pokazuję dialog aktualizacji!');
 
     final locale = context.read<SettingsProvider>().locale;
     final strings = AppStrings.forLocale(locale);

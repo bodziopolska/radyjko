@@ -1,5 +1,6 @@
 import 'dart:io';
 import 'package:audio_service/audio_service.dart';
+import 'package:flutter/services.dart';
 import 'package:just_audio/just_audio.dart';
 
 /// Audio handler that integrates just_audio with audio_service for
@@ -47,11 +48,9 @@ class RadioAudioHandler extends BaseAudioHandler with SeekHandler {
   Future<void> play() async {
     _isPaused = false;
     if (mediaItem.value != null) {
-      _player.setUrl(mediaItem.value!.id).catchError((_) => null);
-      await _player.play();
-    } else {
-      await _player.play();
+      await _player.setUrl(mediaItem.value!.id);
     }
+    await _player.play();
   }
 
   /// Pauses the current stream.
@@ -91,6 +90,15 @@ class RadioAudioHandler extends BaseAudioHandler with SeekHandler {
   @override
   Future<void> onTaskRemoved() async {
     await stop();
+    try {
+      await const MethodChannel('com.radyjkoon/tile')
+          .invokeMethod('updateTile', {
+            'isPlaying': false,
+            'stationName': 'RadyjkoON',
+            'songTitle': '',
+          })
+          .timeout(const Duration(milliseconds: 300));
+    } catch (_) {}
     await super.onTaskRemoved();
     // Forcefully exit the app when removed from recents
     exit(0);
@@ -121,13 +129,8 @@ class RadioAudioHandler extends BaseAudioHandler with SeekHandler {
     );
     mediaItem.add(item);
 
-    try {
-      // Don't await setUrl for radio streams as it blocks until buffering is done.
-      _player.setUrl(url).catchError((_) => null);
-      await _player.play();
-    } catch (e) {
-      // Error is propagated through the just_audio event stream.
-    }
+    await _player.setUrl(url);
+    await _player.play();
   }
 
   /// Updates notification with song title, artist/station, and optional artwork.

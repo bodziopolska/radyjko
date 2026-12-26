@@ -40,7 +40,7 @@ class _LogoEditorDialogState extends State<LogoEditorDialog> {
     });
   }
 
-  void _useClearbit() {
+  void _useAutoLogo() {
     if (widget.station.homepage.isNotEmpty) {
       try {
         final uri = Uri.parse(widget.station.homepage);
@@ -52,7 +52,6 @@ class _LogoEditorDialogState extends State<LogoEditorDialog> {
         }
       } catch (_) {}
     }
-    // JeĹ›li siÄ™ nie uda lub brak strony
     ScaffoldMessenger.of(context).showSnackBar(
       const SnackBar(content: Text('Brak poprawnego adresu strony stacji.')),
     );
@@ -61,10 +60,10 @@ class _LogoEditorDialogState extends State<LogoEditorDialog> {
   Future<void> _searchGoogle() async {
     final query = Uri.encodeComponent('${widget.station.name} radio logo');
     final url = Uri.parse('https://www.google.com/search?tbm=isch&q=$query');
-    // Ignorujemy canLaunchUrl, bo Android 11+ blokuje zapytania bez <queries> w manifeście
     try {
       await launchUrl(url, mode: LaunchMode.externalApplication);
-    } catch (e) { debugPrint(e.toString());
+    } catch (e) {
+      debugPrint(e.toString());
     }
   }
 
@@ -84,7 +83,7 @@ class _LogoEditorDialogState extends State<LogoEditorDialog> {
                 height: 100,
                 width: 100,
                 decoration: BoxDecoration(
-                  border: Border.all(color: Colors.grey.withOpacity(0.3)),
+                  border: Border.all(color: Colors.grey.withValues(alpha: 0.3)),
                   borderRadius: BorderRadius.circular(12),
                 ),
                 child: ClipRRect(
@@ -92,7 +91,8 @@ class _LogoEditorDialogState extends State<LogoEditorDialog> {
                   child: Image.network(
                     _previewUrl!,
                     fit: BoxFit.cover,
-                    errorBuilder: (ctx, err, stack) => const Icon(Icons.broken_image, size: 50, color: Colors.grey),
+                    errorBuilder: (ctx, err, stack) =>
+                        const Icon(Icons.broken_image, size: 50, color: Colors.grey),
                   ),
                 ),
               ),
@@ -106,27 +106,30 @@ class _LogoEditorDialogState extends State<LogoEditorDialog> {
                 suffixIcon: IconButton(
                   icon: const Icon(Icons.check),
                   onPressed: _updatePreview,
-                  tooltip: 'PodglÄ…d',
+                  tooltip: 'Podgląd',
                 ),
               ),
               keyboardType: TextInputType.url,
               onChanged: (_) => _updatePreview(),
             ),
             const SizedBox(height: 24),
-            Text('NarzÄ™dzia wyszukiwania:', style: Theme.of(context).textTheme.titleSmall),
+            Text('Narzędzia wyszukiwania:', style: Theme.of(context).textTheme.titleSmall),
             const SizedBox(height: 8),
             SizedBox(
               width: double.infinity,
               child: OutlinedButton.icon(
                 icon: const Icon(Icons.auto_awesome),
                 label: const Text('Pobierz logo ze strony stacji'),
-                onPressed: hasHomepage ? _useClearbit : null,
+                onPressed: hasHomepage ? _useAutoLogo : null,
               ),
             ),
             if (!hasHomepage)
               const Padding(
                 padding: EdgeInsets.only(top: 4),
-                child: Text('Stacja nie udostÄ™pnia adresu WWW', style: TextStyle(fontSize: 12, color: Colors.grey)),
+                child: Text(
+                  'Stacja nie udostępnia adresu WWW',
+                  style: TextStyle(fontSize: 12, color: Colors.grey),
+                ),
               ),
             const SizedBox(height: 8),
             SizedBox(
@@ -157,5 +160,3 @@ class _LogoEditorDialogState extends State<LogoEditorDialog> {
     );
   }
 }
-
-

@@ -116,12 +116,12 @@ class PlayerScreen extends StatelessWidget {
                     aspectRatio: 1.0,
                     child: Container(
                       decoration: BoxDecoration(
-                        color: Colors.white.withOpacity(0.1),
-                        border: Border.all(color: Colors.white.withOpacity(0.2)),
+                        color: Colors.white.withValues(alpha: 0.1),
+                        border: Border.all(color: Colors.white.withValues(alpha: 0.2)),
                         borderRadius: BorderRadius.circular(24),
                         boxShadow: [
                           BoxShadow(
-                            color: Colors.black.withOpacity(0.15),
+                            color: Colors.black.withValues(alpha: 0.15),
                             blurRadius: 20,
                             offset: const Offset(0, 10),
                           ),
@@ -333,7 +333,7 @@ class PlayerScreen extends StatelessWidget {
                       label: const Text('Rozpoznaj utwór (Shazam)'),
                       style: OutlinedButton.styleFrom(
                         foregroundColor: theme.colorScheme.primary,
-                        side: BorderSide(color: theme.colorScheme.primary.withOpacity(0.5)),
+                        side: BorderSide(color: theme.colorScheme.primary.withValues(alpha: 0.5)),
                         shape: RoundedRectangleBorder(
                           borderRadius: BorderRadius.circular(20),
                         ),
