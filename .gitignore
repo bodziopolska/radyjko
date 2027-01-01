@@ -3,6 +3,7 @@
 *.log
 *.pyc
 *.swp
+*.tmp
 .DS_Store
 .atom/
 .build/
@@ -12,16 +13,22 @@
 .swiftpm/
 migrate_working_dir/
 
+# Certificates, signing keys & secrets (never commit!)
+*.pfx
+*.cer
+*.key
+*.pem
+*.jks
+*.keystore
+key.properties
+.env
+.env.*
+
 # IntelliJ related
 *.iml
 *.ipr
 *.iws
 .idea/
-
-# The .vscode folder contains launch configuration and tasks you configure in
-# VS Code which you may wish to be included in version control, so this line
-# is commented out by default.
-#.vscode/
 
 # Flutter/Dart/Pub related
 **/doc/api/
