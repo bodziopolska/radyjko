@@ -1,17 +1,38 @@
-# radyjko_on
+# RadyjkoON
 
-A new Flutter project.
+Wieloplatformowa aplikacja do słuchania polskiego radia internetowego na **Androida** i **Windows**, zbudowana we **Flutterze**.
 
-## Getting Started
+Cross-platform Polish internet radio app for **Android** and **Windows**, built with **Flutter**.
 
-This project is a starting point for a Flutter application.
+## Funkcje / Features
+- Odtwarzanie strumieni radiowych w tle (`just_audio`, `just_audio_windows`, `audio_service`)
+- Rozpoznawanie utworów ze strumienia przez Shazam (opcjonalnie z własnym kluczem RapidAPI w ustawieniach)
+- Automatyczne okładki albumów i szybki skrót do Spotify
+- Wersje na Androida (`APK`) oraz Windows
 
-A few resources to get you started if this is your first Flutter project:
+## Pobieranie / Releases
+Najnowsze wydania znajdziesz w zakładce [Releases](https://github.com/bodziopolska/radyjko/releases).
 
-- [Learn Flutter](https://docs.flutter.dev/get-started/learn-flutter)
-- [Write your first Flutter app](https://docs.flutter.dev/get-started/codelab)
-- [Flutter learning resources](https://docs.flutter.dev/reference/learning-resources)
+## Budowanie lokalne / Build
+Wymagania: Flutter SDK (Dart `^3.12.2`).
 
-For help getting started with Flutter development, view the
-[online documentation](https://docs.flutter.dev/), which offers tutorials,
-samples, guidance on mobile development, and a full API reference.
+```bash
+flutter pub get
+flutter test
+flutter build apk --release
+# Windows:
+flutter build windows --release
+```
+
+## Struktura projektu
+- `lib/screens/` — ekrany aplikacji
+- `lib/services/` — strumienie audio i integracje
+- `lib/providers/` — zarządzanie stanem (`provider`)
+- `lib/models/` — modele danych
+- `lib/widgets/` — komponenty UI
+- `lib/theme/` — motywy i stylistyka
+- `lib/l10n/` — tłumaczenia
+- `test/` — testy
+
+## Licencja / License
+Projekt jest udostępniany na licencji [MIT](LICENSE).
